@@ -7,6 +7,7 @@
 
 **Guides**
 
+*   [Set up member accounts](Set-up-member-accounts)
 *   [Task guide](Task-guide)
 
 **Troubleshooting**
