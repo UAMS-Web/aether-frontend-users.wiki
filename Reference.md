@@ -17,6 +17,47 @@ The `urls` group holds the public address of each account page. The add-on reads
 
 A site-relative path starts with a single `/` and holds no whitespace or `\`. A key that is left out or set to `null` takes its default. Any other value (empty, absolute such as `https://...`, protocol-relative such as `//...`, or without a leading `/`) is refused with an `InvalidAccountUrl` error that names the setting, so a setting cannot send a visitor to another site.
 
+## Views
+
+| Key | Values | Default | Effect |
+| --- | --- | --- | --- |
+| `views.reset_password` | a view name | `account.reset_password` | The site view the emailed password-reset link renders. |
+
+The add-on answers the emailed reset link, `/!/auth/password/reset/{token}` (route name `statamic.password.reset`), in place of Statamic's Control Panel screen, keeping Statamic's rate limit of 15 requests a minute. It renders the view named by `views.reset_password`, passing `token` and `login_url` (the `urls.login` address). When no view by that name exists, it renders the add-on's own minimal page instead.
+
+A site view includes the form with:
+
+```antlers
+{{ partial:aether-frontend-users::reset_password_form }}
+```
+
+The form posts to Statamic's reset handler. A wrong or expired token, or a password that fails Statamic's rules, returns to the page with the error shown; a successful reset returns to the page with a link to `login_url`.
+
+## Header account menu
+
+Include the menu in the site header with:
+
+```antlers
+{{ partial:aether-frontend-users::account_menu }}
+```
+
+| Visitor | Renders |
+| --- | --- |
+| Signed out | One `Log in` link to `urls.login`. |
+| Signed in | The member's name, linked to `urls.profile` with the full name in its `title`, and a `Log out` link to Statamic's sign-out address. |
+
+The menu reads sign-in state and the member from Statamic's data for the request (`logged_in`, `current_user`), so it needs no route or middleware. It takes the name from `current_user`, never from a page's own `name` field, and escapes it. The wrapper carries the `site-header__account` class and the name link `site-header__account-name`; the menu emits no script or inline style, and the site's own stylesheet styles it.
+
+## Registration roles
+
+| Key | Values | Default | Effect |
+| --- | --- | --- | --- |
+| `forbidden_member_permissions` | a list of permission names | the permissions that edit users, roles and configuration | A role granting any of these is never given to someone who registers on the public site. |
+
+`super` and `access cp` are always forbidden, whatever the list says. To forbid more, add to the list rather than replacing it, since a replacement drops the defaults.
+
+When front-end registration would assign a forbidden role, either directly through `statamic.users.new_user_roles` or through a group in `statamic.users.new_user_groups`, the add-on leaves that role or group off the new account, lets registration complete, and logs a warning with the role or group handle and the permissions involved. It logs nothing about the person registering. The same warning is logged when the application boots, so a bad setting shows in the log before anyone registers. Users created or edited in the Control Panel are not affected.
+
 ## Example
 
 ```php
@@ -27,6 +68,9 @@ return [
         'register' => '/members/join',
         'profile' => '/members/me',
         'forgot_password' => '/members/forgot-password',
+    ],
+    'views' => [
+        'reset_password' => 'members.reset_password',
     ],
 ];
 ```
